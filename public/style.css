@@ -151,3 +151,38 @@ dialog .tab{border-bottom:1px dotted;padding:14px 0}
   html:not(.application) #volume{animation:recede .42s var(--ease) reverse}
  }
 }
+
+/* Desktop book spread: keep the artwork inside the available space,
+   and align all artwork rows to a common bottom margin. */
+@media(min-width:768px){
+  #about .page header,#steps .page header{margin-bottom:3vh}
+  #about .page h2,#collect .page h2,#steps .page h2,#news .page h2{
+    margin-bottom:min(3cqw,3.8vh)
+  }
+  #about .page>p,#collect .page>p,#steps .page>p{
+    max-width:55ch;
+    margin-bottom:.8em;
+  }
+  #about .photoset{
+    flex:1 1 0;
+    min-height:0;
+    max-height:40vh;
+    grid-template-rows:minmax(0,1fr);
+    padding-top:12px;
+  }
+  #about .photoset img{height:100%;min-height:0}
+  #collect .page .stamp,#steps .page .stamp,#news .page .stamp{
+    flex:1 1 0;
+    min-height:0;
+    padding-top:12px;
+    object-position:right bottom;
+  }
+}
+@media(min-width:768px){
+  #about .page>p,#collect .page>p,#steps .page>p{
+    max-width:58ch;
+    font-size:clamp(16px,min(1.98cqw,2.7vh),35px);
+  }
+  #home .track{padding-bottom:0}
+  #home .hound{translate:0 10px}
+}
