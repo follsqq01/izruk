@@ -24,27 +24,32 @@ const scenes={
   leg(152,active?walk[phase]:[104,460,.39])
   part('M0 0H430V395H269L272 408L260 415L207 438L195 438L179 410L164 434L150 433L107 413L94 405L100 390H0Z',180,384,0,0,bounce)
  },
- steps({base,erase,stroke,part},i){
+ steps({base,erase,stroke,part,shape},i){
   base()
   const head='M430 41L548 12L740 50V231L640 224L624 185L607 207L578 222Q540 237 490 219L454 193L433 174Z'
   erase(head)
   stroke('M487 227 Q534 204 586 227',10)
   const nod=[0,0,0,0,.015,.04,.063,.078,.073,.052,.026,0,-.015,-.018,-.012,0]
   part(head,537,216,nod[Math.floor(i/2)])
-  const hand='M318 247Q404 282 379 314L372 317L376 340L347 344L319 331L321 298L298 281Z'
-  erase(hand)
-  stroke('M302 280L331 295M310 305Q363 298 394 322',10)
+  erase('M318 241L386 272V341H316V298L294 285Z')
+  stroke('M295 306 Q357 298 397 322',10)
   const point=[0,0,-.024,-.07,-.12,-.16,-.17,-.17,-.13,-.08,-.025,.015,.055,.07,.07,.055,.04,.048,.075,.08,.063,.025,0,0,0,0,0,0,0,0,0,0]
-  part(hand,308,265,point[i])
+  // The sleeve stays fixed. The fingers rotate as one unit around the elbow.
+  const a=point[i],c=Math.cos(a),s=Math.sin(a)
+  function pt(x,y){return [308+(x-308)*c-(y-265)*s,265+(x-308)*s+(y-265)*c].join(' ')+' '}
+  shape('M315 249 Q'+pt(389,282)+pt(377,307)+'Q'+pt(374,315)+pt(366,313)+
+    'L'+pt(365,307)+'Q'+pt(378,336)+pt(363,337)+'Q'+pt(354,338)+pt(347,311)+
+    'L'+pt(350,322)+'Q'+pt(322,335)+pt(329,295)+'L301 278Q304 264 315 249Z',10)
+  stroke('M318 245L297 288L281 281',10)
  },
- news({base,erase,stroke,part},i){
+ news({base,erase,stroke,part,shape},i){
   base()
   const head='M76 0H506V105L467 129L438 129L421 135L401 145L400 160L427 186L406 222L367 222L358 219L345 231Q276 280 204 231L174 204L149 169L147 116L86 125Z'
   const hand='M100 191H146L164 253L162 267L182 332L181 374H157L138 347Q91 346 91 302Q88 272 121 259L100 231Z'
   erase(head);erase(hand)
   erase('M14 392L70 332L70 244L155 247L179 286L191 335L185 374H70L42 400L14 399Z')
   erase('M194 230Q278 250 356 229L350 245Q280 266 195 244Z')
-  stroke('M192 240Q276 257 353 237M25 409L116 311L205 313M151 327L201 309',10)
+  stroke('M190 244Q276 256 353 237M25 409L116 311L205 313',10)
   const tilt=[0,0,-.01,-.025,-.04,-.055,-.065,-.066,-.065,-.06,-.045,-.02,0,.02,.034,.04,.04,.04,.03,.015,0,0,0,.012,.02,.02,.01,0,0,0,0,0]
   part(head,271,218,tilt[i],0,4)
   // A short second line grows from the point of the pencil. Lift to return.
@@ -52,8 +57,10 @@ const scenes={
   const [x,y]=pen[i]
   if(i&&i<29)stroke('M'+pen.slice(0,Math.min(21,i+1)).map(p=>p.join(' ')).join('L'),6)
   const angle=(174-x)*.003
+  const wristX=x-17+90*angle,wristY=y-82
+  shape('M173 260L'+(wristX-10)+' '+(wristY-20)+'L'+wristX+' '+(wristY+40)+'L208 294Z',10)
   part(hand,173,366,angle,x-173,y-366)
-  stroke('M173 260L'+(x-12+104*angle)+' '+(y-103-12*angle),10)
+
  }
 }
 for(const img of document.querySelectorAll('section .stamp,#success .stamp')){
