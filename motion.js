@@ -142,11 +142,11 @@ for(const img of document.querySelectorAll('section .stamp,#success .stamp')){
   const parts={part,move,stroke,erase,shape,base,letterFrame}
   let visible=false,i=0,timer=0,hot=false
   function loop(){
-   const active=hot||canvas.matches(':hover')
+   const active=id==='collect'||hot||canvas.matches(':hover')
    ctx.fillStyle='white';ctx.fillRect(0,0,w/2,h/2)
    scene(parts,i,active)
    i=(i+1)%32
-   timer=setTimeout(loop,id==='collect'?(active?63:110):id==='steps'?95:85)
+   timer=setTimeout(loop,id==='collect'?120:id==='steps'?95:85)
   }
   function update(){
    clearTimeout(timer)

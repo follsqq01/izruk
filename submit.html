@@ -20,6 +20,12 @@
 <div class="pair"><label>Название книги *<input name="title" maxlength="240" required></label><label>Автор<input name="author" maxlength="160"></label></div>
 <label>Состояние *<select name="condition" required><option value="">Выберите состояние</option><option>Как новая</option><option>Хорошее</option><option>Есть заметные следы использования</option><option>Есть повреждения</option></select></label>
 <label>Комментарий о состоянии<input name="note" maxlength="500" placeholder="Например, пометки на полях"></label>
+<label>Ожидаемая цена за книгу
+<select name="expected_price">
+<option value="">Пока не знаю</option>
+<option>100–200 ₽</option><option>200–300 ₽</option><option>300–500 ₽</option>
+<option>500–700 ₽</option><option>700–1000 ₽</option><option>1000 ₽ и выше</option>
+</select></label>
 <label>Дополнительно о книге<textarea name="story" rows="2" maxlength="3000"></textarea></label>
 <div class="drop"><button type="button">+ Выбрать фото</button><input type="file" multiple hidden accept="image/png,image/jpeg,image/webp"><small>Фото необязательны. До 5 изображений по 8 МБ на книгу. JPG, PNG или WebP. Можно перетащить сюда.</small></div>
 <div class="photos"></div><div role="alert"></div></fieldset></template></body></html>
