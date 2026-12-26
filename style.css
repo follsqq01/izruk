@@ -186,3 +186,17 @@ dialog .tab{border-bottom:1px dotted;padding:14px 0}
   #home .track{padding-bottom:0}
   #home .hound{translate:0 10px}
 }
+/* Final optical adjustment: a slightly smaller reading size and lower baseline. */
+@media(min-width:768px){
+  .page>p,#about .page>p,#collect .page>p,#steps .page>p{
+    font-size:clamp(16px,min(1.86cqw,2.52vh),33px);
+  }
+  #home .page,#about .page,#collect .page,#steps .page,#news .page{
+    padding-bottom:max(10px,calc(var(--edge) - 14px));
+  }
+}
+@media(min-width:768px) and (max-height:760px){
+  #home .page,#about .page,#collect .page,#steps .page,#news .page{
+    padding-bottom:max(10px,calc(3vh - 10px));
+  }
+}
