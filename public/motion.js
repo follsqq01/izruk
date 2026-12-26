@@ -115,7 +115,7 @@ const scenes={
 }
 for(const img of document.querySelectorAll('section .stamp,#success .stamp')){
  const id=img.closest('section')?.id||'steps',scene=scenes[id]
- if(!scene||id==='news')continue // Writing is a native animated WebP; other scenes retain canvas.
+ if(!scene||id==='news'||id==='steps')continue // Writing is a native animated WebP; other scenes retain canvas.
  img.decode().then(()=>{
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
   const scale=id==='steps'?1:2,w=canvas.width=img.naturalWidth*scale,h=canvas.height=img.naturalHeight*scale
