@@ -26,10 +26,13 @@ with db() as c:
     CREATE TABLE IF NOT EXISTS applications(id TEXT PRIMARY KEY, created DEFAULT CURRENT_TIMESTAMP,
     first TEXT,last TEXT,method TEXT,contact TEXT,status DEFAULT 'Новая заявка',consent INTEGER);
     CREATE TABLE IF NOT EXISTS books(id INTEGER PRIMARY KEY, application TEXT REFERENCES applications ON DELETE CASCADE,
-    title TEXT,author TEXT,condition TEXT,note TEXT,story TEXT);
+    title TEXT,author TEXT,condition TEXT,note TEXT,story TEXT,expected_price TEXT);
     CREATE TABLE IF NOT EXISTS photos(id INTEGER PRIMARY KEY,book INTEGER REFERENCES books ON DELETE CASCADE,image BLOB);
     CREATE TABLE IF NOT EXISTS subscriptions(email TEXT PRIMARY KEY COLLATE NOCASE,created DEFAULT CURRENT_TIMESTAMP,consent INTEGER);
     """)
+    # Keep existing archives usable; old applications have no price preference.
+    if 'expected_price' not in {row[1] for row in c.execute('PRAGMA table_info(books)')}:
+        c.execute('ALTER TABLE books ADD COLUMN expected_price TEXT')
 c.close()
 
 @app.before_request
@@ -89,6 +92,8 @@ def photo(raw):
     except Exception:
         abort(400)
 
+PRICE_RANGES = {'100–200 ₽', '200–300 ₽', '300–500 ₽', '500–700 ₽', '700–1000 ₽', '1000 ₽ и выше'}
+
 @app.post('/api/apply')
 def apply():
     f=request.form
@@ -97,6 +102,10 @@ def apply():
     cols=[f.getlist(k) for k in ('title','author','condition','note','story')]
     n=len(cols[0])
     if not 1<=n<=20 or any(len(col)!=n for col in cols): abort(400)
+    # Earlier versions of the form omit this optional field entirely.
+    prices = f.getlist('expected_price') if 'expected_price' in f else [''] * n
+    if len(prices) != n or any(v and v not in PRICE_RANGES for v in prices):
+        abort(400)
     if set(request.files)-{f'photo{i}' for i in range(n)}: abort(400)
     items=[]
     total=0
@@ -111,12 +120,12 @@ def apply():
             total+=len(raw)
             if len(raw)>8388608 or total>48*1048576: abort(413)
             images.append(photo(raw))
-        items.append((row,images))
+        items.append(([*row, prices[i] or None], images))
     key=secrets.token_hex(5).upper()
     with db() as con:
         con.execute('INSERT INTO applications(id,first,last,method,contact,consent) VALUES(?,?,?,?,?,1)',(key,first,last,method,contact))
         for row,images in items:
-            bid=con.execute('INSERT INTO books(application,title,author,condition,note,story) VALUES(?,?,?,?,?,?)',(key,*row)).lastrowid
+            bid=con.execute('INSERT INTO books(application,title,author,condition,note,story,expected_price) VALUES(?,?,?,?,?,?,?)',(key,*row)).lastrowid
             con.executemany('INSERT INTO photos(book,image) VALUES(?,?)',[(bid,img) for img in images])
     return {'id':key},201
 
