@@ -7,6 +7,49 @@ const walk=[
  [109,453,.43],[111,443,.49],[127,437,.41],[153,434,.28],
  [180,435,.07],[205,444,-.14],[226,458,-.23],[241,472,-.20]
 ]
+// A restrained continuous writing gesture. The sleeve is the fixed anchor.
+const letterPose=Array.from({length:32},(_,i)=>{
+ const t=i<=20?i/20:(32-i)/12
+ const eased=t*t*(3-2*t)
+ return [-7+eased*19, Math.sin(t*5*Math.PI)*1.6-1.6*Math.sin(t*Math.PI)-(i>20?4*Math.sin((i-20)/12*Math.PI):0)]
+})
+const smooth=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)}
+function makeLetterFrames(img){
+ const w=img.naturalWidth,h=img.naturalHeight
+ const source=document.createElement('canvas');source.width=w;source.height=h
+ const sc=source.getContext('2d',{willReadFrequently:true});sc.drawImage(img,0,0)
+ const original=sc.getImageData(0,0,w,h)
+ const frames=[]
+ // Smooth displacement is exactly zero outside the joint's neighborhood.
+ // The pencil, fingers and the adjoining arm keep their original texture.
+ function weight(x,y){
+  return smooth(79,106,x)*(1-smooth(180,222,x))*smooth(168,194,y)*(1-smooth(368,382,y))
+ }
+ function sample(out,idx,x,y){
+  const u=Math.floor(x),v=Math.floor(y),fx=x-u,fy=y-v
+  const p=(v*w+u)*4
+  for(let k=0;k<4;k++){
+   const t=original.data
+   out[idx+k]=((1-fx)*t[p+k]+fx*t[p+4+k])*(1-fy)+((1-fx)*t[p+w*4+k]+fx*t[p+w*4+4+k])*fy
+  }
+ }
+ for(const [dx,dy] of letterPose){
+  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h
+  const cx=canvas.getContext('2d');const pixels=cx.createImageData(w,h)
+  pixels.data.set(original.data)
+  for(let y=169;y<382;y++)for(let x=80;x<223;x++){
+   let ox=x,oy=y
+   const f=weight(x,y)
+   if(f===0)continue
+   // Invert the smooth source displacement so every destination pixel is
+   // sampled from the original, including all pixels around the sleeve.
+   for(let j=0;j<5;j++){const v=weight(ox,oy);ox=x-dx*v;oy=y-dy*v}
+   sample(pixels,(y*w+x)*4,ox,oy)
+  }
+  cx.putImageData(pixels,0,0);frames.push(canvas)
+ }
+ return frames
+}
 const scenes={
  collect({part,stroke,move,shape},i,active){
   const phase=i%16
@@ -42,26 +85,22 @@ const scenes={
     'L'+pt(350,322)+'Q'+pt(322,335)+pt(329,295)+'L301 278Q304 264 315 249Z',10)
   stroke('M318 245L297 288L281 281',10)
  },
- news({base,erase,stroke,part,shape},i){
-  base()
-  const head='M76 0H506V105L467 129L438 129L421 135L401 145L400 160L427 186L406 222L367 222L358 219L345 231Q276 280 204 231L174 204L149 169L147 116L86 125Z'
-  const hand='M100 191H146L164 253L162 267L182 332L181 374H157L138 347Q91 346 91 302Q88 272 121 259L100 231Z'
-  erase(head);erase(hand)
-  erase('M14 392L70 332L70 244L155 247L179 286L191 335L185 374H70L42 400L14 399Z')
-  erase('M194 230Q278 250 356 229L350 245Q280 266 195 244Z')
-  stroke('M190 244Q276 256 353 237M25 409L116 311L205 313',10)
-  const tilt=[0,0,-.01,-.025,-.04,-.055,-.065,-.066,-.065,-.06,-.045,-.02,0,.02,.034,.04,.04,.04,.03,.015,0,0,0,.012,.02,.02,.01,0,0,0,0,0]
-  part(head,271,218,tilt[i],0,4)
-  // A short second line grows from the point of the pencil. Lift to return.
-  const pen=[[151,361],[153,357],[156,355],[159,358],[161,362],[164,364],[167,363],[169,358],[171,357],[173,360],[175,365],[178,365],[180,363],[182,360],[185,361],[187,366],[190,367],[193,364],[196,364],[198,366],[201,366],[202,363],[201,358],[198,353],[191,350],[183,348],[173,347],[164,347],[157,348],[151,350],[150,353],[150,356]]
-  const [x,y]=pen[i]
-  if(i&&i<29)stroke('M'+pen.slice(0,Math.min(21,i+1)).map(p=>p.join(' ')).join('L'),6)
-  const angle=(174-x)*.003
-  const wristX=x-17+90*angle,wristY=y-82
-  shape('M173 260L'+(wristX-10)+' '+(wristY-20)+'L'+wristX+' '+(wristY+40)+'L208 294Z',10)
-  part(hand,173,366,angle,x-173,y-366)
-
+ news({letterFrame,stroke},i){
+  // Use one continuous deformation of the original ink, never separate the
+  // hand from its sleeve or replace it with a synthetic polygon.
+  letterFrame(i)
+  // Trace only during the writing motion, then fade on the return.
+  const path=[]
+  for(let k=0;k<=Math.min(i,20);k++){
+   const [dx,dy]=letterPose[k]
+   path.push((173+dx)+' '+(369+dy))
+  }
+  if(i>1 && i<29){
+   const alpha=i<23?1:Math.max(0,(29-i)/6)
+   stroke('M'+path.join('L'),3.1,'rgba(38,37,40,'+alpha+')')
+  }
  }
+
 }
 for(const img of document.querySelectorAll('section .stamp,#success .stamp')){
  const id=img.closest('section')?.id||'steps',scene=scenes[id]
@@ -84,7 +123,9 @@ for(const img of document.querySelectorAll('section .stamp,#success .stamp')){
    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke(new Path2D(d))
   }
   function shape(d,width){erase(d);stroke(d,width)}
-  const parts={part,move,stroke,erase,shape,base}
+  const letterFrames=id==='news'?makeLetterFrames(img):null
+  const letterFrame=i=>ctx.drawImage(letterFrames[i],0,0,w/2,h/2)
+  const parts={part,move,stroke,erase,shape,base,letterFrame}
   let visible=false,i=0,timer=0,hot=false
   function loop(){
    const active=hot||canvas.matches(':hover')
