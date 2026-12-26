@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru" class="application"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Продать книгу — ИЗРУК</title><link rel="icon" href="assets/logo.png"><link rel="stylesheet" href="style.css?v=6"><script defer src="submit.js?v=6"></script></head>
+<body><main class="sheet"><header><a href="index.html">На главную</a><img class="logo" src="assets/izruk.png" alt="ИЗРУК"></header>
+<form id="request">
+<h1>Продать книгу</h1>
+<p>Предложите одну или несколько книг на выкуп. Звёздочкой отмечены обязательные поля.</p>
+<div id="items"></div>
+<button type="button" class="add">+ Добавить ещё книгу</button>
+<fieldset><legend>Как с вами связаться</legend>
+<div class="pair"><label>Имя *<input name="first" autocomplete="given-name" required maxlength="80"></label><label>Фамилия *<input name="last" autocomplete="family-name" required maxlength="80"></label></div>
+<div class="pair"><label>Способ связи *<select name="method" required><option>Telegram</option><option>Instagram</option><option>Email</option></select></label><label><span id="prompt">Имя в Telegram *</span><input name="contact" required maxlength="200" placeholder="@username"></label></div></fieldset>
+<input name="website" hidden autocomplete="off">
+<label class="check"><input type="checkbox" required name="consent"><span>Соглашаюсь на <a href="privacy.html" target="_blank">обработку данных</a> для рассмотрения заявки *</span></label>
+<button class="action" type="submit">Отправить заявку</button>
+<progress hidden max="100" aria-label="Загрузка заявки"></progress><p role="alert"></p>
+</form>
+<div id="success" hidden tabindex="-1"><h1>Продолжение следует</h1><p></p><img class="stamp" src="assets/readers-hd.png" alt=""><a href="index.html">Вернуться на главную</a></div>
+</main>
+<template><fieldset><legend></legend><button type="button" class="remove">Убрать книгу ×</button>
+<div class="pair"><label>Название книги *<input name="title" maxlength="240" required></label><label>Автор<input name="author" maxlength="160"></label></div>
+<label>Состояние *<select name="condition" required><option value="">Выберите состояние</option><option>Как новая</option><option>Хорошее</option><option>Есть заметные следы использования</option><option>Есть повреждения</option></select></label>
+<label>Комментарий о состоянии<input name="note" maxlength="500" placeholder="Например, пометки на полях"></label>
+<label>Дополнительно о книге<textarea name="story" rows="2" maxlength="3000"></textarea></label>
+<div class="drop"><button type="button">+ Выбрать фото</button><input type="file" multiple hidden accept="image/png,image/jpeg,image/webp"><small>Фото необязательны. До 5 изображений по 8 МБ на книгу. JPG, PNG или WebP. Можно перетащить сюда.</small></div>
+<div class="photos"></div><div role="alert"></div></fieldset></template></body></html>

@@ -1,0 +1,11 @@
+private/
+.venv/
+.env*
+__pycache__/
+*.db*
+*.sqlite*
+*.pyc
+.DS_Store
+*.pem
+credentials*.json
+token*.json
