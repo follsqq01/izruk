@@ -200,3 +200,8 @@ dialog .tab{border-bottom:1px dotted;padding:14px 0}
     padding-bottom:max(10px,calc(3vh - 10px));
   }
 }
+
+/* Native text selection, coordinated with each page's paper color. */
+::selection{background:#fffb5e;color:#111}
+#about::selection,#about ::selection{background:#e88187;color:#111}
+#steps::selection,#steps ::selection{background:#e6e6e6;color:#111}
