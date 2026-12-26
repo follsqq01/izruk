@@ -32,7 +32,9 @@
   }
   const grain=document.createElement('canvas')
   grain.width=32;grain.height=42
-  grain.getContext('2d').drawImage(picture,434,103,32,42,0,0,32,42)
+  const g=grain.getContext('2d')
+  g.fillStyle='#252427';g.fillRect(0,0,32,42)
+  g.globalAlpha=.68;g.drawImage(picture,434,103,32,42,0,0,32,42)
   ink=ctx.createPattern(grain,'repeat')
  }
  function roughen(){
@@ -49,15 +51,35 @@
  const body=new Path2D('M70 140 L105 116 L129 84 L200 -2 H670 V296 H491 L483 183 L439 195 L360 206 L233 207 L115 200 L69 195 L33 166 Z')
  const standing=new Path2D('M70 140 L105 116 L129 84 L200 -2 H670 V296 H0 V159 Z')
  // Hip-to-paw offsets in twelve successive contact, push and flight frames.
- const paws=[[55,40],[37,53],[13,62],[-15,62],[-45,49],[-63,30],[-69,15],[-47,13],[-18,23],[6,33],[33,27],[56,25]]
- function leg(x,y,i,back){
-  const [dx,dy]=paws[i%12]
-  ctx.save();ctx.translate(x,y)
-  ctx.rotate(-Math.atan2(dx,dy))
-  ctx.scale(1,Math.hypot(dx,dy)/62)
-  const foot=new Path2D('M-17 0 Q-24 26 -20 47 C-18 68 29 66 30 51 Q31 41 13 40 Q10 26 17 0')
-  ctx.fillStyle=back?'#efefef':'white';ctx.fill(foot);ctx.stroke(foot)
-  ctx.restore()
+ const paws=[[51,46],[32,53],[10,56],[-16,55],[-40,47],[-48,43],[-45,42],[-33,39],[-17,37],[4,37],[27,38],[47,40]]
+ // Join each side of the leg to the belly at fixed points. The toe stays level.
+ function paw(path,x,y,step,width){
+  const [dx,dy]=paws[step%12],u=x+dx,v=y+dy
+  path.bezierCurveTo(x-width-2,y+14,u-25,v-18,u-19,v-4)
+  path.bezierCurveTo(u-14,v+13,u+30,v+10,u+27,v-3)
+  path.quadraticCurveTo(u+26,v-13,u+13,v-14)
+  path.bezierCurveTo(u+7,v-22,x+width,y+15,x+width,y)
+ }
+ function underside(i){
+  ctx.fillStyle='white'
+  for(const [x,y,j] of [[144,209,i+8],[411,217,i+2]]){
+   const behind=new Path2D()
+   behind.moveTo(x-17,y);paw(behind,x,y,j,17)
+   ctx.fill(behind);ctx.stroke(behind)
+  }
+  const outline=new Path2D()
+  outline.moveTo(64,190)
+  outline.quadraticCurveTo(69,197,64,204)
+  paw(outline,86,204,i+6,22)
+  outline.bezierCurveTo(163,208,254,249,351,224)
+  paw(outline,373,224,i,22)
+  outline.quadraticCurveTo(431,217,455,193)
+  const outlineOpen=new Path2D(outline)
+  outline.lineTo(422,152);outline.lineTo(85,163);outline.closePath()
+  // Cover far leg roots with the white interior, then print the complete outline.
+  const inside=new Path2D(outline)
+  ctx.fill(inside)
+  ctx.stroke(outlineOpen)
  }
  function paint(i,run){
   if(!ink)prepare()
@@ -67,16 +89,9 @@
   ctx.save()
   const bob=[-6,1,7,9,6,-1,-10,-15,-13,-10,-7,-6][i]
   ctx.translate(70,45+(run?bob:0))
-  ctx.strokeStyle=ink;ctx.lineWidth=12;ctx.lineJoin='round';ctx.lineCap='round'
+  ctx.strokeStyle=ink;ctx.lineWidth=13;ctx.lineJoin='round';ctx.lineCap='round'
   ctx.drawImage(tails[run?[4,4,3,3,2,2,3,4,5,5,5,4][i]:wag[i]],-70,-45)
-  if(run){
-   leg(120,207,(i+8)%12,true);leg(410,204,(i+2)%12,true)
-   ctx.fillStyle='white'
-   const belly=new Path2D('M65 193 Q133 204 194 216 Q320 249 448 196 L444 164 L94 166 Z')
-   ctx.fill(belly)
-   ctx.stroke(new Path2D('M65 193 Q133 204 194 216 Q320 249 448 196'))
-   leg(87,197,(i+6)%12,false);leg(375,217,i,false)
-  }
+  if(run)underside(i)
   ctx.clip(run?body:standing);ctx.drawImage(picture,0,0)
   ctx.restore()
   if(run)roughen()
