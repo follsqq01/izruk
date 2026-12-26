@@ -1,72 +1,104 @@
-/* Each stamp is articulated at the joints in the original drawing. */
+/* One continuous ink surface per drawing. Each joint has a smooth influence
+   on nearby points, so there are no separate pieces or exposed cut lines. */
 (()=>{
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-const tau=2*Math.PI
+const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x)
 const scenes={
- collect:{w:430,h:540,draw({layer},t,active){
-  const cycle=t*tau,step=Math.sin(cycle),stride=active?.62:.028
-  const lift=active?8*Math.cos(cycle*2):2*Math.sin(t*3)
-  // The two legs turn behind the lower edge of the shorts.
-  layer('M45 419 L99 419 L108 402 L164 425 L169 467 L153 535 H35 Z',132,410,-stride*(1+step),0,lift-5*Math.max(0,step))
-  layer('M192 425 L261 397 L361 446 L352 537 H225 Z',230,408,stride*(1+step),0,lift-5*Math.max(0,-step))
-  layer('M0 0 H430 V411 L273 411 L260 419 L195 447 L180 421 L164 441 L87 409 H0 Z',183,398,.012*step,0,lift)
- }},
- steps:{w:768,h:512,draw({ctx,base,layer,line},t,active){
-  base()
-  // Restore the edge of the page behind the moving hand.
-  const arm='M313 245 Q400 276 381 317 L376 320 L379 341 L343 339 L316 322 L320 298 L299 283 Z'
-  ctx.fillStyle='white';ctx.fill(new Path2D(arm))
-  line('M311 305 Q363 300 397 322',8,'#080808')
-  const s=Math.sin(t*tau)
-  layer('M313 244 Q397 277 381 315 L374 318 L376 341 H346 L321 329 L321 301 L300 283 Z',304,266,(active?.135:.09)*s,0,2+2*s)
- }},
- news:{w:605,h:470,draw({ctx,base,layer,line},t,active){
-  base()
-  const head='M88 0 H500 V112 L423 108 L420 222 L354 222 Q282 291 177 223 L134 210 L145 111 L75 125 Z'
-  const hand='M97 185 H151 L184 310 L189 373 L140 374 L79 327 L87 276 L105 254 Z'
-  ctx.fillStyle='white';ctx.fill(new Path2D(head));ctx.fill(new Path2D(hand))
-  line('M196 236 Q265 268 348 235',10)
-  line('M78 348 L104 320 L189 314',9)
-  const a=Math.sin(t*tau),b=Math.sin(t*tau*5)
-  layer(head,273,236,a*(active?.073:.045))
-  layer(hand,164,293,.062*b,8*a+2*b,7+4*Math.cos(t*tau*5))
- }}
-}
-for(const img of document.querySelectorAll('section .stamp')){
- const section=img.closest('section'),id=section.id,scene=scenes[id]
- if(!scene)continue
- const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
- const {w,h}=scene
- canvas.width=w*2;canvas.height=h*2;canvas.className=img.className
- canvas.setAttribute('role','img');canvas.setAttribute('aria-label',img.alt)
- const base=()=>ctx.drawImage(img,0,0,w,h)
- function layer(path,x,y,a=0,dx=0,dy=0){
-  ctx.save();ctx.translate(x+dx,y+dy);ctx.rotate(a);ctx.translate(-x,-y)
-  ctx.clip(new Path2D(path));base();ctx.restore()
- }
- function line(d,width,color='#272629'){
-  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.stroke(new Path2D(d))
- }
- const parts={ctx,base,layer,line}
- let visible=false,clock=0,prev=0,raf=0,hot=false
- function loop(now){
-  if(now-prev>55){
-   const active=hot||canvas.matches(':hover')
-   clock+=Math.min(now-prev,85)/1000*(id==='collect'?(active?1.08:.37):id==='steps'?.38:.31)
-   prev=now
-   ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,w,h)
-   scene.draw(parts,clock,active)
+ collect(t,a){
+  const step=Math.sin(t),strength=.09+.91*a
+  const bob=(1.8+3*a)*Math.cos(2*t)
+  return (x,y)=>{
+   const leg=smooth((y-395)/61),side=1-2*smooth((x-151)/85)
+   const lift=Math.max(0,side*Math.cos(t))
+   const shift=step*strength
+   return [leg*side*shift*21+(1-leg)*Math.sin(t)*3,
+    bob*(1-leg)-leg*strength*(lift*24+side*shift*(x-(side>0?105:290))*.16)]
   }
-  raf=requestAnimationFrame(loop)
+ },
+ steps(t,a){
+  const trace=Math.sin(t)*(1+.3*a),nod=Math.sin(t+.7)
+  return (x,y)=>{
+   const finger=smooth(1-((x-360)/69)**2-((y-315)/42)**2)
+   const head=smooth((x-408)/63)*smooth((244-y)/50)
+   return [-12*trace*finger-.035*(y-218)*nod*head,
+    (4*trace+2*Math.cos(t*2))*finger+.035*(x-536)*nod*head]
+  }
+ },
+ news(t,a){
+  const tilt=.042*Math.sin(t)*(1+.25*a)
+  const write=Math.sin(t*5),travel=Math.sin(t)
+  return (x,y)=>{
+   const head=smooth((y<180?1:(260-y)/80))*smooth((x-103)/69)*smooth((475-x)/88)
+   const hand=smooth((x-48)/58)*smooth((238-x)/69)*smooth((y-151)/61)*smooth((389-y)/43)
+   return [-(y-216)*tilt*head+hand*(8*travel+write*(y-295)*.055),
+    (x-268)*tilt*head+hand*(3.1*Math.cos(t*5)+travel)]
+  }
  }
- function update(){
-  cancelAnimationFrame(raf)
-  if(reduced.matches){ctx.setTransform(2,0,0,2,0,0);base();return}
-  if(visible&&!document.hidden)raf=requestAnimationFrame(loop)
- }
- canvas.onpointerdown=()=>hot=true
- canvas.onpointerleave=canvas.onpointerup=()=>hot=false
+}
+for(const img of document.querySelectorAll('section .stamp,#success .stamp')){
+ const id=img.closest('section')?.id||'steps',scene=scenes[id]
+ if(!scene)continue
  img.decode().then(()=>{
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true})
+  const scale=id==='steps'?2:1,w=canvas.width=img.naturalWidth,h=canvas.height=img.naturalHeight
+  canvas.className=img.className
+  canvas.setAttribute('role','img');canvas.setAttribute('aria-label',img.alt||'Дети читают книгу')
+  ctx.drawImage(img,0,0)
+  const original=ctx.getImageData(0,0,w,h),src=original.data,frame=ctx.createImageData(w,h),dst=frame.data
+  const size=8*scale,columns=Math.ceil(w/size)+1
+  let upper=new Float32Array(columns*2),lower=upper.slice()
+  function draw(pose){
+   function row(buf,y){
+    for(let i=0;i<columns;i++){
+     const [dx,dy]=pose(i*8,y/scale)
+     buf[i*2]=dx*scale;buf[i*2+1]=dy*scale
+    }
+   }
+   row(lower,0)
+   for(let y=0;y<h;y++){
+    if(y%size===0){const swap=upper;upper=lower;lower=swap;row(lower,y+size)}
+    const f=y%size/size
+    let u=0,v=0
+    for(let x=0,j=2;x<w;x+=size,j+=2){
+     const left=u,top=v
+     u=upper[j]*(1-f)+lower[j]*f;v=upper[j+1]*(1-f)+lower[j+1]*f
+     const end=Math.min(w,x+size)
+     if(!left&&!top&&!u&&!v){
+      const offset=(y*w+x)*4
+      for(let d=offset;d<offset+(end-x)*4;d++)dst[d]=src[d]
+      continue
+     }
+     for(let q=x;q<end;q++){
+      const r=(q-x)/size
+      const sx=Math.max(0,Math.min(w-1.001,q-left-r*(u-left)))
+      const sy=Math.max(0,Math.min(h-1.001,y-top-r*(v-top)))
+      const ix=sx|0,iy=sy|0,fx=sx-ix,fy=sy-iy
+      const k=(iy*w+ix)*4,l=k+w*4,d=(y*w+q)*4
+      for(let c=0;c<3;c++)
+       dst[d+c]=(src[k+c]*(1-fx)+src[k+4+c]*fx)*(1-fy)+(src[l+c]*(1-fx)+src[l+4+c]*fx)*fy
+      dst[d+3]=255
+     }
+    }
+   }
+   ctx.putImageData(frame,0,0)
+  }
+  let visible=false,t=0,last=0,raf=0,hot=false,a=0
+  function loop(now){
+   if(now-last>=62){
+    const dt=Math.min(now-last,85)/1000
+    a+=((hot||canvas.matches(':hover')?1:0)-a)*Math.min(1,dt*7)
+    t+=dt*(id==='collect'?2.4+4.4*a:id==='steps'?2.4:1.95)
+    draw(scene(t,a));last=now
+   }
+   raf=requestAnimationFrame(loop)
+  }
+  function update(){
+   cancelAnimationFrame(raf)
+   if(reduced.matches)ctx.putImageData(original,0,0)
+   else if(visible&&!document.hidden)raf=requestAnimationFrame(loop)
+  }
+  canvas.onpointerdown=()=>hot=true
+  canvas.onpointerleave=canvas.onpointerup=()=>hot=false
   img.replaceWith(canvas)
   new IntersectionObserver(([e])=>{visible=e.isIntersecting;update()}).observe(canvas)
   document.addEventListener('visibilitychange',update)

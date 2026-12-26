@@ -130,6 +130,27 @@
  button.onpointerleave=()=>{hover=false}
  button.onfocus=()=>{if(button.matches(':focus-visible'))start(false)}
  button.onclick=()=>start(true)
+ // A short, quiet double wag between long rests.
+ let idleTimer
+ function rest(){
+  clearTimeout(idleTimer)
+  if(document.hidden||reduce.matches||!button.closest('section').classList.contains('current'))return
+  let i=0
+  const frames=[0,1,2,1,0,1,0]
+  function idle(){
+   if(!mode){
+    paint(frames[i++],false)
+    button.classList.toggle('play',i<frames.length)
+    if(i<frames.length){idleTimer=setTimeout(idle,115);return}
+   }
+   rest()
+  }
+  idleTimer=setTimeout(idle,3800)
+ }
+ picture.decode().then(rest).catch(()=>{})
+ document.addEventListener('visibilitychange',rest)
+ reduce.addEventListener('change',rest)
+ new MutationObserver(rest).observe(button.closest('section'),{attributes:true,attributeFilter:['class']})
  window.addEventListener('hashchange',reset)
  reduce.addEventListener('change',reset)
 })()
